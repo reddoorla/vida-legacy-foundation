@@ -17,8 +17,10 @@ import {
 // A zero-length outro still touches WAAPI since svelte 5.59.2: it calls
 // element.animate once to hold the final frame, then finishes synchronously.
 // Without the shim below that call throws in jsdom, the outro never ends, and
-// the menu's dialog is never removed (P1-136; Chromium closes it either way).
-// The shim is an animation that is already finished, as in Modal.test.ts.
+// the menu's dialog is never removed (P1-136). In Chromium the menu closes
+// with or without reduced motion. The shim is the same shape as
+// Accordion.test.ts's: enough for svelte's zero-length outro, and it never
+// fires `onfinish`, so a test run with motion on would never finish its fade.
 beforeAll(() => {
   if (!Element.prototype.animate) {
     Element.prototype.animate = () =>
