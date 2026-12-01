@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
 import { render, fireEvent, cleanup, within } from "@testing-library/svelte";
 import Nav from "./Nav.svelte";
 import {
@@ -11,9 +11,26 @@ import {
 } from "../../test/theme-contrast";
 
 // jsdom has no WAAPI (Element.animate), so we report reduced motion: the
-// $lib/transitions wrappers then collapse durations to 0 and Svelte skips the
-// animation machinery entirely. This is the same path real reduced-motion
-// users hit in production.
+// $lib/transitions wrappers then collapse durations to 0. This is the same
+// path real reduced-motion users hit in production.
+//
+// A zero-length outro still touches WAAPI since svelte 5.59.2: it calls
+// element.animate once to hold the final frame, then finishes synchronously.
+// Without the shim below that call throws in jsdom, the outro never ends, and
+// the menu's dialog is never removed (P1-136; Chromium closes it either way).
+// The shim is an animation that is already finished, as in Modal.test.ts.
+beforeAll(() => {
+  if (!Element.prototype.animate) {
+    Element.prototype.animate = () =>
+      ({
+        cancel() {},
+        finished: Promise.resolve(),
+        playState: "finished",
+        onfinish: null,
+      }) as unknown as Animation;
+  }
+});
+
 function mockMatchMedia(reducedMotion: boolean) {
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
     matches: query === "(prefers-reduced-motion: reduce)" ? reducedMotion : false,
