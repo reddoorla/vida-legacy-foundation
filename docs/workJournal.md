@@ -1843,7 +1843,7 @@ Mutations: dropping the host turns the new kit-config test red; making the sizin
 
 One minor stays open, filed rather than fixed: a picked Unsplash URL carries `fm=jpg`, which in imgix beats `auto=format`, so these photos are sized and compressed but never served as WebP or AVIF.
 
-## 2026-12-17 — A backslash or control character in a uid answers 404, not 500 (P1-145 backslash sweep)
+## 2026-12-17 — A backslash or control character in a uid answers 404, not 500 (P1-145, #172)
 
 `/foo%5C`, `/es/foo%5C` and `/foo%0A` answered 500 on production while a plain miss answered 404 (probed 2026-12-16, 4:03pm PT). `@prismicio/client` escapes `"` but not `\` when it builds a query, so uid `foo\` threw a ParsingError, and the loader rethrows anything that is not a miss. `loadPage` now answers 404 before it queries when the uid holds a backslash or a `\p{Cc}` control character, the guard from reddoorla/reddoor-starter#262 (squash `17bd9a9`). No Prismic uid can hold either, so nothing real is turned away.
 
