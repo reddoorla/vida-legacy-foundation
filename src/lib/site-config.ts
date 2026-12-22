@@ -70,12 +70,26 @@ export function loadSiteConfig(
   lang: Lang = DEFAULT_LANG,
   publishedUids?: Iterable<string>,
 ): SiteConfig {
-  const base = config as SiteConfig;
+  const base = configForYear(new Date().getFullYear());
   const overrides = lang === DEFAULT_LANG ? undefined : base.locales?.[lang];
   const localized = overrides
     ? { ...base, nav: overrides.nav ?? base.nav, footer: overrides.footer ?? base.footer }
     : base;
   return publishedUids ? resolvePages(localized, lang, new Set(publishedUids)) : localized;
+}
+
+/** The checked-in config with `{year}` filled in, so the copyright line needs
+ *  no edit every January. Kept per year, so the default locale's config is the
+ *  same object on every call. Pages are prerendered, which makes the year a
+ *  visitor sees the year of the last build. */
+const configsByYear = new Map<number, SiteConfig>();
+function configForYear(year: number): SiteConfig {
+  let filled = configsByYear.get(year);
+  if (!filled) {
+    filled = JSON.parse(JSON.stringify(config).replaceAll("{year}", String(year))) as SiteConfig;
+    configsByYear.set(year, filled);
+  }
+  return filled;
 }
 
 /** Replace `page` references with hrefs for the pages that exist. An item
