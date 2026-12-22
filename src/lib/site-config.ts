@@ -80,8 +80,9 @@ export function loadSiteConfig(
 
 /** The checked-in config with `{year}` filled in, so the copyright line needs
  *  no edit every January. Kept per year, so the default locale's config is the
- *  same object on every call. Pages are prerendered, which makes the year a
- *  visitor sees the year of the last build. */
+ *  same object on every call. The prerendered HTML carries the year of the
+ *  build; the layout calls this in the browser too, so after hydration a
+ *  visitor sees their own clock's year. */
 const configsByYear = new Map<number, SiteConfig>();
 function configForYear(year: number): SiteConfig {
   let filled = configsByYear.get(year);

@@ -1851,16 +1851,18 @@ The new test went red with the guard removed (one failure, the others passing). 
 
 The PR goes into `staging`; production changes only when the operator merges the promotion PR.
 
-## 2026-12-22 — The footer's copyright year is a `{year}` token, not a literal 2026 (`claude/f05-footer-year`, into `staging`)
+## 2026-12-22 — The footer's copyright year is a `{year}` token, not a literal 2026 (#178, `claude/f05-footer-year`, into `staging`)
 
 From the Reddoor-wide review (reddoor-workspace `audits/2026-12-22-reddoor-wide-review/F05/findings.md`, finding F05-21). `src/lib/site-config.json` said "© 2026 Vida Legacy Foundation." in both locales, so the line was going to be wrong on January 1 until someone edited the file. `Footer.svelte` does compute a year, but only for the template's "Company Name" fallback, which this site never reaches.
 
-The JSON now says `© {year}`, and `loadSiteConfig` fills the token with the current year. Nothing a visitor sees changes today: the six prerendered pages still say "© 2026", and no `{year}` is left in the build.
+The JSON now says `© {year}`, and `loadSiteConfig` fills the token with the current year. Nothing a visitor sees changes today: the six prerendered pages still say "© 2026", and no `{year}` is left in their HTML (the token does ship in the JavaScript chunk that carries the config, where the loader fills it).
 
 The review's diff re-parsed the JSON on every call. That broke an existing assertion, `expect(loadSiteConfig("en")).toBe(loadSiteConfig())`, which pins that the default locale's config is one object. The test was right, so the filled config is kept per year instead and the assertion is untouched.
 
 Belief corrected on contact: the finding said that, because pages are prerendered, the year would change only on the first build after January 1. That is true of the served HTML and of a visitor without JavaScript. But `+layout.svelte` calls `loadSiteConfig` in the browser as well, so hydration fills in the browser's own year. Measured on the production build served locally with the browser clock set to 2027-03-01: the HTML said "© 2026" and the footer showed "© 2027" after hydration, on `/` and `/es`, with no console error or warning. So most visitors get the right year on January 1 with no deploy, and a no-JS visitor or a crawler gets the build's year until the next deploy.
 
-Tests, in `src/lib/site-config.test.ts`: with the clock at 2027-03-01 both locales' fine print contains "© 2027 Vida Legacy Foundation" and the config holds no `{year}`; and the year follows the clock from 2026 to 2028. Both went red before the change. Mutations: with the token in the JSON and the loader not filling it, both red; with the English line set back to a literal 2026, both red. The footer's aria snapshots match `© \d+`, so they needed no regeneration. `pnpm verify` passed, 80 of 80 `@smoke`.
+Tests, in `src/lib/site-config.test.ts`: with the clock at 2027-03-01 both locales' fine print contains "© 2027" and the config holds no `{year}`; and the year follows the clock from 2026 to 2028. Both went red before the change. Mutations: with the token in the JSON and the loader not filling it, both red; with the English line set back to a literal 2026, both red. The footer's aria snapshots match `© \d+`, so they needed no regeneration, and they are the gate on the rendered page: `tests/smoke/chrome.spec.ts` ("the footer reads in the right language", `@smoke`) would fail in both locales if a literal `{year}` reached the footer. That was read, not run as a mutation. `pnpm verify` passed, 80 of 80 `@smoke`.
 
 `{year}` is filled anywhere in the config, not only in the footer. Nothing else uses it today.
+
+Known and left as it is: the year is the clock's, so a visitor whose device clock is wrong sees that year after hydration, and around New Year the server (UTC) and a visitor's local time can disagree for some hours. `content-check.baseline.json` still lists the two old "© 2026" literals; the checker no longer scans that file, and this change adds no warning (the one it prints is `src/lib/page-load.ts:51`, untouched here).

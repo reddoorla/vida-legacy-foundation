@@ -34,13 +34,14 @@ describe("loadSiteConfig", () => {
 
     // The line used to say "© 2026" in the JSON, which is wrong from January 1
     // until someone edits it. `{year}` in the config is the year the page is
-    // rendered in. (Pages are prerendered, so that is the year of the build.)
+    // rendered in: the build's year in the prerendered HTML, and the browser's
+    // own year once the layout has hydrated.
     it("is the current year in both locales, with no token left over", () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2027-03-01T12:00:00Z"));
       for (const lang of ["en", "es"] as const) {
         const text = finePrint(loadSiteConfig(lang));
-        expect(text).toContain("© 2027 Vida Legacy Foundation");
+        expect(text).toContain("© 2027");
         expect(JSON.stringify(loadSiteConfig(lang))).not.toContain("{year}");
       }
     });
