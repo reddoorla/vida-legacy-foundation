@@ -1876,3 +1876,11 @@ Vida's December Maintenance report (due 12-30) could not be approved: its gate r
 The two moderates are minimatch, under `@stryker-mutator/core` (GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4). They are dev-only, were there before and do not gate the report, so they are left alone here.
 
 Renovate had its own pull requests to 12.10.0 open, #179 into `main` and #180 into `staging`, both green. This goes to 12.30.1 to match Mantis and Espada. #180 is superseded by it. `main` and `staging` already conflict in `pnpm-lock.yaml` without this change (`main` has #170, `staging` has the lockfile refresh #176), so `main` has to be merged into `staging` before the promotion. If #179 reaches `main` first, that merge also conflicts on the pin and the lockfile header: keep 12.30.1. The sweep reads `main`, so the gate can only clear once a fixed pnpm is there.
+
+## 2026-12-23 — `main` into `staging` by hand, keeping `staging`'s lockfile (`claude/main-into-staging-20261223-pnpm`)
+
+The promotion could not merge: `main` (`1bba39f`, #170) and `staging` (`e95d7c3`) conflict in `pnpm-lock.yaml` and nowhere else. Maintenance's `scripts/staging-bring-main.mjs` stopped with exit 2, because pnpm's own merge put `@babel/generator`, `@babel/parser` and `@babel/traverse` back from `main`'s 8.1.7 to 8.0.10, and `tslib` from 2.9.1 to 2.8.1.
+
+`staging`'s lockfile already answers the merged tree: #170 changed no range in `package.json`, only the lockfile, `.nvmrc` and one Action digest. So the merge takes `staging`'s lockfile unchanged, and those four older versions are a choice. They are second-hand dependencies of `@babel/core` 8.0.10 and `rxjs` 7.8.2, both reached only through Stryker, the dev-only mutation tester that neither CI nor the build runs. Each is inside its dependent's range, and `pnpm audit` reports nothing on them. The other way round is worse: seeding from `main`'s lockfile put back 24 of `staging`'s versions, svelte (5.63.0 to 5.62.0) and rolldown among them.
+
+The runbook's hand fix, `pnpm update --no-save --lockfile-only` on the four names, changed nothing here on pnpm 12.30.1, with or without `--depth Infinity`: the older copies are still in range for their dependents, so pnpm keeps them. What the merge really brings into `staging` is `.nvmrc` 24.24.0 and `create-github-app-token` v3.5.0 in `renovate.yml`.
