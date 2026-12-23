@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { loadSiteConfig, footerColumns, type SiteConfig, type FooterText } from "./site-config";
 
 describe("loadSiteConfig", () => {
@@ -22,6 +22,37 @@ describe("loadSiteConfig", () => {
     // The footer's fine print is the Spanish rights line.
     const fine = es.footer.columns?.[0].items.find((i) => "tone" in i && i.tone === "fine");
     expect(fine && "text" in fine ? fine.text : "").toContain("Todos los derechos reservados");
+  });
+
+  describe("the copyright year", () => {
+    afterEach(() => vi.useRealTimers());
+
+    const finePrint = (cfg: SiteConfig): string => {
+      const fine = cfg.footer.columns?.[0].items.find((i) => "tone" in i && i.tone === "fine");
+      return fine && "text" in fine ? fine.text : "";
+    };
+
+    // The line used to say "© 2026" in the JSON, which is wrong from January 1
+    // until someone edits it. `{year}` in the config is the year the page is
+    // rendered in: the build's year in the prerendered HTML, and the browser's
+    // own year once the layout has hydrated.
+    it("is the current year in both locales, with no token left over", () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2027-03-01T12:00:00Z"));
+      for (const lang of ["en", "es"] as const) {
+        const text = finePrint(loadSiteConfig(lang));
+        expect(text).toContain("© 2027");
+        expect(JSON.stringify(loadSiteConfig(lang))).not.toContain("{year}");
+      }
+    });
+
+    it("follows the clock from one year to the next", () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-12-22T12:00:00Z"));
+      expect(finePrint(loadSiteConfig())).toContain("© 2026");
+      vi.setSystemTime(new Date("2028-01-02T12:00:00Z"));
+      expect(finePrint(loadSiteConfig())).toContain("© 2028");
+    });
   });
 
   it("is the base config for the default locale, untouched by the overrides", () => {

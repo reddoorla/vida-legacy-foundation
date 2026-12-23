@@ -38,7 +38,7 @@
             }
           },
           {
-            "text": "© 2026 Vida Legacy Foundation.\nAll Rights Reserved.",
+            "text": "© {year} Vida Legacy Foundation.\nAll Rights Reserved.",
             "tone": "fine"
           }
         ]
@@ -108,7 +108,7 @@
                 }
               },
               {
-                "text": "© 2026 Vida Legacy Foundation.\nTodos los derechos reservados.",
+                "text": "© {year} Vida Legacy Foundation.\nTodos los derechos reservados.",
                 "tone": "fine"
               }
             ]

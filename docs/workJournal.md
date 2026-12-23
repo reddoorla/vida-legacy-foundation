@@ -1850,3 +1850,37 @@ One minor stays open, filed rather than fixed: a picked Unsplash URL carries `fm
 The new test went red with the guard removed (one failure, the others passing). `pnpm verify` passed: 793 unit tests and 80 `@smoke`. The a11y step first failed for want of the Playwright build this repo pins; after `pnpm exec playwright install chromium` it and the unit tests were rerun and passed.
 
 The PR goes into `staging`; production changes only when the operator merges the promotion PR.
+
+## 2026-12-22 — The footer's copyright year is a `{year}` token, not a literal 2026 (#178, `claude/f05-footer-year`, into `staging`)
+
+From the Reddoor-wide review (reddoor-workspace `audits/2026-12-22-reddoor-wide-review/F05/findings.md`, finding F05-21). `src/lib/site-config.json` said "© 2026 Vida Legacy Foundation." in both locales, so the line was going to be wrong on January 1 until someone edited the file. `Footer.svelte` does compute a year, but only for the template's "Company Name" fallback, which this site never reaches.
+
+The JSON now says `© {year}`, and `loadSiteConfig` fills the token with the current year. Nothing a visitor sees changes today: the six prerendered pages still say "© 2026", and no `{year}` is left in their HTML (the token does ship in the JavaScript chunk that carries the config, where the loader fills it).
+
+The review's diff re-parsed the JSON on every call. That broke an existing assertion, `expect(loadSiteConfig("en")).toBe(loadSiteConfig())`, which pins that the default locale's config is one object. The test was right, so the filled config is kept per year instead and the assertion is untouched.
+
+Belief corrected on contact: the finding said that, because pages are prerendered, the year would change only on the first build after January 1. That is true of the served HTML and of a visitor without JavaScript. But `+layout.svelte` calls `loadSiteConfig` in the browser as well, so hydration fills in the browser's own year. Measured on the production build served locally with the browser clock set to 2027-03-01: the HTML said "© 2026" and the footer showed "© 2027" after hydration, on `/` and `/es`, with no console error or warning. So most visitors get the right year on January 1 with no deploy, and a no-JS visitor or a crawler gets the build's year until the next deploy.
+
+Tests, in `src/lib/site-config.test.ts`: with the clock at 2027-03-01 both locales' fine print contains "© 2027" and the config holds no `{year}`; and the year follows the clock from 2026 to 2028. Both went red before the change. Mutations: with the token in the JSON and the loader not filling it, both red; with the English line set back to a literal 2026, both red. The footer's aria snapshots match `© \d+`, so they needed no regeneration, and they are the gate on the rendered page: `tests/smoke/chrome.spec.ts` ("the footer reads in the right language", `@smoke`) would fail in both locales if a literal `{year}` reached the footer. That was read, not run as a mutation. `pnpm verify` passed, 80 of 80 `@smoke`.
+
+`{year}` is filled anywhere in the config, not only in the footer. Nothing else uses it today.
+
+Known and left as it is: the year is the clock's, so a visitor whose device clock is wrong sees that year after hydration, and around New Year the server (UTC) and a visitor's local time can disagree for some hours. `content-check.baseline.json` still lists the two old "© 2026" literals; the checker no longer scans that file, and this change adds no warning (the one it prints is `src/lib/page-load.ts:51`, untouched here).
+
+## 2026-12-23 — pnpm 12.5.1 → 12.30.1, past the critical advisory that failed the report's health gate (`claude/pnpm-12-30-1`, into `staging`)
+
+Vida's December Maintenance report (due 12-30) could not be approved: its gate read "Maint: Security Updates (failing)". The cause was read, not guessed. The fleet's nightly security sweep of 2026-12-22, 10:17pm PT stored 1 critical, 0 high and 2 moderate for this site, and the one critical is pnpm itself, GHSA-jg5c-8mvg-5wph (`>=12.0.0 <12.10.0`), found by `pnpm audit` in the lockfile header. The gate fails on critical or high only.
+
+`packageManager` now names 12.30.1, the newest 12.x, and `pnpm install` rewrote the lockfile's first YAML document, which holds pnpm's own packages. The second document, the site's dependencies, is byte-identical, so nothing a visitor sees changes. No other file pins pnpm. `pnpm audit` went from 1 critical and 2 moderate to 2 moderate; `pnpm audit --prod` from 1 critical to none.
+
+The two moderates are minimatch, under `@stryker-mutator/core` (GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4). They are dev-only, were there before and do not gate the report, so they are left alone here.
+
+Renovate had its own pull requests to 12.10.0 open, #179 into `main` and #180 into `staging`, both green. This goes to 12.30.1 to match Mantis and Espada. #180 is superseded by it. `main` and `staging` already conflict in `pnpm-lock.yaml` without this change (`main` has #170, `staging` has the lockfile refresh #176), so `main` has to be merged into `staging` before the promotion. If #179 reaches `main` first, that merge also conflicts on the pin and the lockfile header: keep 12.30.1. The sweep reads `main`, so the gate can only clear once a fixed pnpm is there.
+
+## 2026-12-23 — `main` into `staging` by hand, keeping `staging`'s lockfile (`claude/main-into-staging-20261223-pnpm`)
+
+The promotion could not merge: `main` (`1bba39f`, #170) and `staging` (`e95d7c3`) conflict in `pnpm-lock.yaml` and nowhere else. Maintenance's `scripts/staging-bring-main.mjs` stopped with exit 2, because pnpm's own merge put `@babel/generator`, `@babel/parser` and `@babel/traverse` back from `main`'s 8.1.7 to 8.0.10, and `tslib` from 2.9.1 to 2.8.1.
+
+`staging`'s lockfile already answers the merged tree: #170 changed no range in `package.json`, only the lockfile, `.nvmrc` and one Action digest. So the merge takes `staging`'s lockfile unchanged, and those four older versions are a choice. They are second-hand dependencies of `@babel/core` 8.0.10 and `rxjs` 7.8.2, both reached only through Stryker, the dev-only mutation tester that neither CI nor the build runs. Each is inside its dependent's range, and `pnpm audit` reports nothing on them. The other way round is worse: seeding from `main`'s lockfile put back 24 of `staging`'s versions, svelte (5.63.0 to 5.62.0) and rolldown among them.
+
+The runbook's hand fix, `pnpm update --no-save --lockfile-only` on the four names, changed nothing here on pnpm 12.30.1, with or without `--depth Infinity`: the older copies are still in range for their dependents, so pnpm keeps them. What the merge really brings into `staging` is `.nvmrc` 24.24.0 and `create-github-app-token` v3.5.0 in `renovate.yml`.
