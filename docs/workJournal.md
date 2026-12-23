@@ -1866,3 +1866,13 @@ Tests, in `src/lib/site-config.test.ts`: with the clock at 2027-03-01 both local
 `{year}` is filled anywhere in the config, not only in the footer. Nothing else uses it today.
 
 Known and left as it is: the year is the clock's, so a visitor whose device clock is wrong sees that year after hydration, and around New Year the server (UTC) and a visitor's local time can disagree for some hours. `content-check.baseline.json` still lists the two old "© 2026" literals; the checker no longer scans that file, and this change adds no warning (the one it prints is `src/lib/page-load.ts:51`, untouched here).
+
+## 2026-12-23 — pnpm 12.5.1 → 12.30.1, past the critical advisory that failed the report's health gate (`claude/pnpm-12-30-1`, into `staging`)
+
+Vida's December Maintenance report (due 12-30) could not be approved: its gate read "Maint: Security Updates (failing)". The cause was read, not guessed. The fleet's nightly security sweep of 2026-12-22, 10:17pm PT stored 1 critical, 0 high and 2 moderate for this site, and the one critical is pnpm itself, GHSA-jg5c-8mvg-5wph (`>=12.0.0 <12.10.0`), found by `pnpm audit` in the lockfile header. The gate fails on critical or high only.
+
+`packageManager` now names 12.30.1, the newest 12.x, and `pnpm install` rewrote the lockfile's first YAML document, which holds pnpm's own packages. The second document, the site's dependencies, is byte-identical, so nothing a visitor sees changes. No other file pins pnpm. `pnpm audit` went from 1 critical and 2 moderate to 2 moderate; `pnpm audit --prod` from 1 critical to none.
+
+The two moderates are minimatch, under `@stryker-mutator/core` (GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4). They are dev-only, were there before and do not gate the report, so they are left alone here.
+
+Renovate had its own pull requests to 12.10.0 open, #179 into `main` and #180 into `staging`, both green. This goes to 12.30.1 to match Mantis and Espada. #180 is superseded by it. `main` and `staging` already conflict in `pnpm-lock.yaml` without this change (`main` has #170, `staging` has the lockfile refresh #176), so `main` has to be merged into `staging` before the promotion. If #179 reaches `main` first, that merge also conflicts on the pin and the lockfile header: keep 12.30.1. The sweep reads `main`, so the gate can only clear once a fixed pnpm is there.
