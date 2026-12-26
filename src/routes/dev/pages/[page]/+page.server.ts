@@ -4,8 +4,9 @@ import { DEFAULT_LANG } from "$lib/locale";
 import { mockSlices, type MockName } from "./mock-slices";
 
 /**
- * The published home and about pages' slice lists, filled from the slices' committed
- * mocks.json and rendered straight into <main> as the real route renders them.
+ * The published home and about pages' slice lists, filled from the slices'
+ * committed mocks.json and rendered straight into <main> as the real route
+ * renders them.
  *
  * The gate reads these instead of the live pages (#93). What it holds about a
  * page's composition (`main > section` rules, the band after the hero, a card
