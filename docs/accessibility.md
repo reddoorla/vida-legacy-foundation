@@ -28,7 +28,7 @@ Run locally:
 ```bash
 pnpm verify           # everything CI runs, in CI's order
 pnpm test:unit        # vitest unit tests
-pnpm test:smoke       # Playwright + axe (boots vite dev)
+pnpm test:smoke       # Playwright + axe (builds, then serves the build)
 pnpm test:a11y        # the fleet a11y audit CI gates on
 pnpm dlx @lhci/cli autorun   # Lighthouse against lighthouserc.json — manual, not in CI
 ```

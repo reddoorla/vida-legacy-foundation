@@ -35,11 +35,14 @@
  */
 
 /** Where the landscape master takes over from the face-aware portrait crop.
- *  Must stay equal to the `portraitMedia` breakpoint the slice passes to
- *  `HeroBackgroundImage`; `heroVideo.test.ts` pins them together. */
+ *  `HERO_PORTRAIT_MEDIA` below is its other side, and the slice passes that to
+ *  `HeroBackgroundImage`, so the two cannot drift apart. */
 export const HERO_VIDEO_MIN_WIDTH = 768;
 
 export const HERO_VIDEO_MEDIA = `(min-width: ${HERO_VIDEO_MIN_WIDTH}px)`;
+
+/** Every width the video does not take: the portrait crop's `media`. */
+export const HERO_PORTRAIT_MEDIA = `(max-width: ${HERO_VIDEO_MIN_WIDTH - 1}px)`;
 
 /** Every Vimeo `background=1` embed is 16:9 regardless of the source file. */
 export const VIDEO_ASPECT = 16 / 9;

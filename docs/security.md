@@ -127,7 +127,9 @@ need it (the challenge runs in Cloudflare's own iframe, under its own origin).
 1. **`p.typekit.net` belongs in `style-src`, not just `font-src`.** It serves a
    second stylesheet (`p.css`) as well as the woff2 files. With only `font-src`
    the browser blocks `p.css` and no face ever registers. The smoke suite's
-   console-error assertion is the only thing that surfaces this — keep it.
+   "the CSP lets the web fonts in" test holds all four pairs of host and
+   directive on a production build; under `vite dev` the kit is fetched by
+   Vite's own preload code, under `connect-src`, and proves nothing (#6).
 2. **No inline event handlers.** The fleet's usual font trick —
    `media="print"` plus `onload="this.media='all'"` — is an inline handler, and
    this site's CSP grants `script-src` nonces _without_ `'unsafe-inline'`. A
