@@ -12,7 +12,7 @@ import { HEART_ART_RATIO } from "../../src/lib/slices/HeartHero/heart";
  *
  * Everything is polled rather than read once. With scripts on, the values these
  * assertions read are written by effects after hydration, and `load` fires well
- * before that on the dev server the suite runs against; without scripts they
+ * before that; without scripts they
  * are correct from the first paint. A single read is a race in one cell and
  * fine in the other three, which is the worst of both.
  *

@@ -40,6 +40,11 @@ const noScripts = {
   contextOptions: { reducedMotion: "no-preference" as const },
 };
 
+const baseServer = base.webServer as Extract<
+  PlaywrightTestConfig["webServer"],
+  { command: string }
+>;
+
 const config: PlaywrightTestConfig = {
   ...base,
   // The gate runs on a production build (package.json `reddoor.gateServer`),
@@ -47,8 +52,8 @@ const config: PlaywrightTestConfig = {
   // (#6). /dev/* answers 404 in a build unless this is set while it is made.
   // Later versions of the shared config set it themselves.
   webServer: {
-    ...(base.webServer as Extract<PlaywrightTestConfig["webServer"], { command: string }>),
-    env: { VITE_REDDOOR_GATE_FIXTURES: "1" },
+    ...baseServer,
+    env: { ...baseServer.env, VITE_REDDOOR_GATE_FIXTURES: "1" },
   },
   // Aria snapshots (tests/smoke/chrome.spec.ts) are named explicitly and are
   // platform- and project-independent — an accessibility tree is the same tree

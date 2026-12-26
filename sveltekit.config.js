@@ -10,13 +10,13 @@ const isPlaceholderRepo =
   "your-prismic-repo-name";
 
 // VITE_REDDOOR_GATE_FIXTURES=1 builds the /dev fixtures into the bundle, for
-// the a11y gate's own build and nothing else (src/routes/dev/+layout.server.ts,
+// the a11y gate's and the Playwright suite's own builds and nothing else (src/routes/dev/+layout.server.ts,
 // reddoor-maintenance#948). Set on Netlify it would deploy them, so refuse it
 // there, at module load.
 if (process.env.VITE_REDDOOR_GATE_FIXTURES && process.env.NETLIFY) {
   throw new Error(
     "VITE_REDDOOR_GATE_FIXTURES is set on Netlify: it builds the /dev fixtures into the " +
-      "deployed site. It belongs to the a11y gate's own build (reddoor-maint audit) only. " +
+      "deployed site. It belongs to the test gates' own builds only. " +
       "Unset it in the Netlify environment.",
   );
 }

@@ -49,9 +49,13 @@ const mocks = import.meta.glob<any[]>("/src/lib/slices/*/mocks.json", {
   import: "default",
 });
 
+/** A slice, or one with some of its mock's fields replaced. */
+export type MockName = string | [name: string, primary: Record<string, unknown>];
+
 /** `["stats_band", "lead_text:onDark"]` as a slice zone. */
-export function mockSlices(names: readonly string[], base: URL): SliceZone {
-  return names.map((name, i) => {
+export function mockSlices(names: readonly MockName[], base: URL): SliceZone {
+  return names.map((entry, i) => {
+    const [name, replaced] = typeof entry === "string" ? [entry, {}] : entry;
     const [type, variation = "default"] = name.split(":");
     const path = Object.keys(models).find((p) => models[p].id === type);
     const mock = path && mocks[path.replace("model.json", "mocks.json")];
@@ -63,9 +67,10 @@ export function mockSlices(names: readonly string[], base: URL): SliceZone {
       slice_label: null,
       variation,
       version: "initial",
-      primary: Object.fromEntries(
-        Object.entries(found.primary).map(([k, v]) => [k, field(v, base)]),
-      ),
+      primary: {
+        ...Object.fromEntries(Object.entries(found.primary).map(([k, v]) => [k, field(v, base)])),
+        ...replaced,
+      },
       items: found.items.map((item: any) =>
         Object.fromEntries(item.value.map(([k, v]: [string, any]) => [k, field(v, base)])),
       ),

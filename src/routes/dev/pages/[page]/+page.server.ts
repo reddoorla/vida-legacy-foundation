@@ -1,10 +1,10 @@
 import { error } from "@sveltejs/kit";
 
 import { DEFAULT_LANG } from "$lib/locale";
-import { mockSlices } from "./mock-slices";
+import { mockSlices, type MockName } from "./mock-slices";
 
 /**
- * The published pages' slice lists, filled from the slices' committed
+ * The published home and about pages' slice lists, filled from the slices' committed
  * mocks.json and rendered straight into <main> as the real route renders them.
  *
  * The gate reads these instead of the live pages (#93). What it holds about a
@@ -16,7 +16,7 @@ import { mockSlices } from "./mock-slices";
  * A copy of the lists, on purpose: they need not follow every edit the client
  * makes, only keep the bands the tests look at.
  */
-const PAGES: Record<string, string[]> = {
+const PAGES: Record<string, MockName[]> = {
   home: [
     "heart_hero",
     "lead_text:onDark",
@@ -29,10 +29,21 @@ const PAGES: Record<string, string[]> = {
     "cta_banner:onCream",
     "testimonial:onCream",
   ],
-  about: ["page_masthead", "statement_panel", "person_grid", "cta_banner:onCream"],
+  about: [
+    "page_masthead",
+    "statement_panel",
+    "person_grid",
+    // The board's cards size themselves by a different rule (PersonGrid).
+    ["person_grid", { style: "board" }],
+    "cta_banner:onCream",
+  ],
 };
 
-export function load({ params, url }) {
+export async function load({ params, parent, url }) {
+  // The guard is the layout's load, and loads run side by side: without this
+  // the page answers 404 on a deployed site while /dev/pages/home/__data.json
+  // answers 200 with the slices.
+  await parent();
   const names = PAGES[params.page];
   if (!names) error(404, "Not found");
   return {

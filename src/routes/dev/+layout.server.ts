@@ -4,20 +4,23 @@ import { error } from "@sveltejs/kit";
 // Development scaffolding — axe/Lighthouse fixtures, the animation harness and
 // the matching twin — must not be reachable on a deployed site (#717). A LAYOUT
 // guard is the right altitude: this `load` runs for every current and future
-// child of /dev, which a per-route guard does not cover.
+// child of /dev, which a per-route guard does not cover. A child with a server
+// load of its own must `await parent()` before it returns anything: loads run
+// side by side, and its data is otherwise served from __data.json even though
+// the page is a 404 (pages/[page]/+page.server.ts).
 //
 // Three builds, and each direction matters:
 //
 //   - dev (`vite dev`): `dev === true`, the guard is inert, every fixture
-//     answers 200. The fleet lighthouse audit, the shared Playwright config
-//     (whose webServer readiness probe IS /dev/a11y-fixtures) and the match
-//     harness (localhost:5173) all serve these routes from the dev server.
+//     answers 200. The fleet lighthouse audit and the match harness
+//     (localhost:5173) serve these routes from the dev server.
 //
-//   - the a11y gate's build: `reddoor-maint audit --only a11y` scans the
+//   - the gates' builds. `reddoor-maint audit --only a11y` scans the
 //     fixtures on a production build it makes itself, served by `vite preview`,
 //     because under dev axe usually ran before the page hydrated
-//     (reddoor-maintenance#948). It builds with VITE_REDDOOR_GATE_FIXTURES=1,
-//     and only that build lets the fixtures through. Vite replaces
+//     (reddoor-maintenance#948). The Playwright suite does the same (#6,
+//     playwright.config.ts). Both build with VITE_REDDOOR_GATE_FIXTURES=1, and
+//     only such a build lets the fixtures through. Vite replaces
 //     `import.meta.env.VITE_*` AT BUILD TIME, so a server built without it
 //     cannot be switched on by setting the variable at runtime;
 //     sveltekit.config.js refuses the variable on Netlify.
