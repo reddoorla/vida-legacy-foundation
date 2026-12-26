@@ -63,5 +63,36 @@
       }
     },
     "items": []
+  },
+  {
+    "__TYPE__": "SharedSliceContent",
+    "variation": "statement",
+    "primary": {
+      "body": {
+        "__TYPE__": "StructuredTextContent",
+        "value": [
+          {
+            "type": "paragraph",
+            "content": {
+              "text": "The gift of life deserves Help that Lasts.",
+              "spans": [
+                {
+                  "type": "label",
+                  "start": 26,
+                  "end": 42,
+                  "data": "highlight"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "layout": {
+        "__TYPE__": "FieldContent",
+        "type": "Select",
+        "value": "float right"
+      }
+    },
+    "items": []
   }
 ]

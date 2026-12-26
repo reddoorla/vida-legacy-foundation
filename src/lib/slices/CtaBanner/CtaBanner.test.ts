@@ -42,11 +42,13 @@ describe("CtaBanner slice", () => {
   });
 
   it("paints the selected ground", () => {
-    const { container } = render(CtaBanner, {
-      props: { slice: makeSlice({ background: "dark" }) },
-    });
-    const section = container.querySelector("section");
-    expect(section?.className).toContain("bg-dark");
+    // White reads better on the dark ground than on the light one, whatever
+    // the two colours are: a ground the select stopped reaching ties.
+    const onGround = (background: string) => {
+      const { container } = render(CtaBanner, { props: { slice: makeSlice({ background }) } });
+      return contrast("white", groundOf(container.querySelector("section")!));
+    };
+    expect(onGround("dark")).toBeGreaterThan(onGround("light"));
   });
 
   // Every ground an editor can pick in the `background` select, read from the

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { render } from "@testing-library/svelte";
+import HeartHero from "./index.svelte";
 import {
   shouldPlayHeroVideo,
   watchWide,
@@ -46,17 +46,21 @@ describe("shouldPlayHeroVideo", () => {
 describe("the video threshold and the image's portrait breakpoint", () => {
   // Two numbers that both mean "is this a phone" drift apart the moment one of
   // them is edited alone: the video would mount over a crop it does not match,
-  // or leave a gap where neither applies. The slice's portraitMedia is the
-  // authority; this asserts the constant still tracks it.
-  it("are the same number", () => {
-    // resolve from the project root: under jsdom, import.meta.url is not a file: URL.
-    const slice = readFileSync(
-      resolve(process.cwd(), "src/lib/slices/HeartHero/index.svelte"),
-      "utf8",
-    );
-    const match = slice.match(/portraitMedia="\(max-width:\s*(\d+)px\)"/);
-    expect(match, "HeartHero should pass portraitMedia to HeroBackgroundImage").toBeTruthy();
-    expect(Number(match![1])).toBe(HERO_VIDEO_MIN_WIDTH - 1);
+  // or leave a gap where neither applies.
+  it("meet with no gap and no overlap", () => {
+    const image = {
+      url: "https://images.prismic.io/vida-legacy/hero.jpg?auto=format,compress",
+      alt: "",
+      dimensions: { width: 1600, height: 900 },
+    };
+    const slice = { slice_type: "heart_hero", variation: "default", primary: { image }, items: [] };
+    const { container } = render(HeartHero, { props: { slice: slice as never } });
+    // The crop as the page really asks for it, so a literal typed back into
+    // the slice is caught.
+    const phone = container.querySelector("source")?.media;
+    const widest = Number(/^\(max-width: (\d+)px\)$/.exec(phone ?? "")?.[1]);
+    expect(widest, `the portrait crop's media is ${phone}`).toBe(HERO_VIDEO_MIN_WIDTH - 1);
+    expect(HERO_VIDEO_MEDIA).toBe(`(min-width: ${widest + 1}px)`);
   });
 });
 

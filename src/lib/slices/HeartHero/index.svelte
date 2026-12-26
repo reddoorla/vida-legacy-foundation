@@ -6,7 +6,7 @@
   import type { Content } from "@prismicio/client";
   import { TEXTURE_LQIP } from "./texture-lqip";
   import { heartEndPct } from "./heart";
-  import { coverBox, shouldPlayHeroVideo, watchWide } from "./heroVideo";
+  import { coverBox, HERO_PORTRAIT_MEDIA, shouldPlayHeroVideo, watchWide } from "./heroVideo";
   import VimeoBackground from "$lib/components/VimeoBackground.svelte";
   import { runAutoOpen } from "$lib/utils/autoOpen";
 
@@ -273,7 +273,7 @@
         <HeroBackgroundImage
           image={slice.primary.image}
           portrait={PORTRAIT_HERO_ASPECT}
-          portraitMedia="(max-width: 767px)"
+          portraitMedia={HERO_PORTRAIT_MEDIA}
           class="h-full w-full object-cover"
         />
         <!-- The same licensed asset in motion, over its own first frame. The

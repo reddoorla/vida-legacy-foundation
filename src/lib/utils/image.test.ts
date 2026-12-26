@@ -170,6 +170,20 @@ describe("Unsplash images take the same sizing as Prismic's", () => {
     expect(url.searchParams.get("auto")).toBe("format,compress");
   });
 
+  it("drops the picker's fm=jpg, which would beat auto=format", () => {
+    for (const url of [
+      imgix(UNSPLASH_URL, { w: 1024 }),
+      srcset(UNSPLASH_URL, [480])!.split(" ")[0],
+      portraitSrcset(UNSPLASH_URL, 16 / 9, [390])!.split(" ")[0],
+    ]) {
+      const params = new URL(url).searchParams;
+      expect(params.has("fm"), url).toBe(false);
+      expect(params.get("auto")).toContain("format");
+    }
+    // An fm on a Prismic URL is somebody's own choice, and stays.
+    expect(imgix("https://images.prismic.io/vida-legacy/a.png?fm=png")).toContain("fm=png");
+  });
+
   it("srcset() builds a width ladder for an Unsplash URL", () => {
     const set = srcset(UNSPLASH_URL, [480, 1024]);
     expect(set).toBeDefined();

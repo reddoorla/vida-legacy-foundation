@@ -116,6 +116,94 @@ for (const route of smokeRoutes) {
   );
 }
 
+/**
+ * The policy a visitor's browser enforces, on the build a visitor gets (#6).
+ *
+ * Adobe Fonts needs both of its hosts under both `style-src` and `font-src`:
+ * use.typekit.net serves the kit, the kit imports a second stylesheet from
+ * p.typekit.net, and faces come from either. Refuse one and the page falls back
+ * to another font in silence. `vite dev` fetches the kit through its own
+ * preload code, under `connect-src`, so only a build can show this.
+ */
+type CspWindow = Window & { __refused: string[] };
+const recordRefusals = (page: Page) =>
+  page.addInitScript(() => {
+    const w = window as unknown as CspWindow;
+    w.__refused = [];
+    document.addEventListener("securitypolicyviolation", (e) =>
+      w.__refused.push(`${e.effectiveDirective} ${e.blockedURI}`),
+    );
+  });
+const refused = (page: Page) => page.evaluate(() => (window as unknown as CspWindow).__refused);
+
+test("the CSP lets the web fonts in, and nothing else", { tag: "@smoke" }, async ({ page }) => {
+  // Adobe answered here, so the test does not depend on its servers.
+  const served: string[] = [];
+  const faces = ["use", "p"].map((h) => `https://${h}.typekit.net/probe-${h}.woff2`);
+  await page.route(/^https:\/\/(use|p)\.typekit\.net\//, (route) => {
+    const url = route.request().url();
+    served.push(url);
+    const headers = { "access-control-allow-origin": "*" };
+    if (url.endsWith(".woff2")) return route.fulfill({ headers, contentType: "font/woff2" });
+    const body = url.startsWith("https://use.")
+      ? '@import url("https://p.typekit.net/p.css");' +
+        faces.map((f, i) => `@font-face{font-family:probe${i};src:url("${f}")}`).join("")
+      : "";
+    return route.fulfill({ headers, contentType: "text/css", body });
+  });
+  await recordRefusals(page);
+  await page.goto("/contact", { waitUntil: "load" });
+  // Nothing on the page is set in the probe faces, so ask for them. They hold
+  // no font, so the load itself fails; being fetched is what is tested.
+  await page.evaluate(() =>
+    Promise.allSettled([document.fonts.load("1em probe0"), document.fonts.load("1em probe1")]),
+  );
+  expect(await refused(page)).toEqual([]);
+  expect(served).toEqual(expect.arrayContaining(["https://p.typekit.net/p.css", ...faces]));
+
+  // The other direction: the policy is in force, and this test sees it refuse.
+  await page.evaluate(() => {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "https://fonts.example/kit.css";
+    document.head.append(link);
+  });
+  await expect.poll(() => refused(page)).toEqual(["style-src-elem https://fonts.example/kit.css"]);
+});
+
+test("Adobe's own kit loads under the CSP", { tag: "@nightly" }, async ({ page }) => {
+  await recordRefusals(page);
+  await page.goto("/", { waitUntil: "load" });
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        [...document.fonts].some((f) => /pragmatica/i.test(f.family) && f.status === "loaded"),
+      ),
+    )
+    .toBe(true);
+  expect(await refused(page)).toEqual([]);
+});
+
+test("a footer link is a 24px target", { tag: "@smoke" }, async ({ page }) => {
+  // The rows are set in `.t-label`, which trims its box to cap height, so the
+  // link's own box is about 8px tall: WCAG 2.5.8 asks for 24. A pseudo-element
+  // makes up the rest. The number is WCAG's, not the design's, and it is asked
+  // of the page the way a finger would ask: what is under this point?
+  await page.goto("/contact", { waitUntil: "load" });
+  const missed = await page.locator("footer a[href]").evaluateAll((links) =>
+    links.flatMap((a) => {
+      a.scrollIntoView({ block: "center" });
+      const box = a.getBoundingClientRect();
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      return [-11.5, 11.5]
+        .filter((dy) => document.elementFromPoint(x, y + dy)?.closest("a") !== a)
+        .map((dy) => `${a.textContent?.trim() || a.getAttribute("aria-label")} at ${dy}px`);
+    }),
+  );
+  await expect(page.locator("footer a[href]").first()).toBeAttached();
+  expect(missed).toEqual([]);
+});
+
 test("404 page renders the custom error component", { tag: "@smoke" }, async ({ page }) => {
   // The browser logs a top-level "Failed to load resource: 404" for the page
   // itself — expected on a 404 route, not a bug. Allow it here.
@@ -254,8 +342,14 @@ test.describe("without JavaScript", () => {
  */
 const THREE_UP_BAND = [1280, 1100, 1024, 980, 900, 860, 820, 768, 700];
 
-for (const path of ["/about", "/es/about"]) {
-  test(`person cards never clip their content — ${path}`, { tag: "@smoke" }, async ({ page }) => {
+// The gate reads the committed mocks; the published cards, whose names and
+// roles the client writes, are read nightly (#93, see rendering.spec.ts).
+for (const { path, tag } of [
+  { path: "/dev/pages/about", tag: "@smoke" },
+  { path: "/about", tag: "@nightly" },
+  { path: "/es/about", tag: "@nightly" },
+]) {
+  test(`person cards never clip their content — ${path}`, { tag }, async ({ page }) => {
     await page.goto(path);
     await expect(page.locator("li.person-card").first()).toBeVisible();
 
