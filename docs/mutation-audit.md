@@ -14,7 +14,7 @@ through a green build.
 
 ```sh
 pnpm test:mutate                                   # everything, ~9 min
-npx stryker run --mutate 'src/lib/turnstile.ts'    # one file, seconds
+pnpm test:mutate --mutate 'src/lib/turnstile.ts'   # one file, seconds
 ```
 
 Scope is set in `stryker.config.json`: `src/lib`, `src/params`, and the
@@ -140,7 +140,7 @@ mutates the test files too — 8 files, 1,384 mutants and a 50–90 minute estim
 against 4 files, 500 mutants and about two minutes for:
 
 ```sh
-npx stryker run --mutate 'src/lib/actions/animateIn.ts,src/lib/actions/companionRun.ts,src/lib/actions/stickyCover.ts,src/lib/actions/trapFocus.ts'
+pnpm test:mutate --mutate 'src/lib/actions/animateIn.ts,src/lib/actions/companionRun.ts,src/lib/actions/stickyCover.ts,src/lib/actions/trapFocus.ts'
 ```
 
 **What survives now is mostly not teardown, and five of them cannot be killed

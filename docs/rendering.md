@@ -88,15 +88,15 @@ here would hand a phone the 1440/860 desktop band. And `100vh` precedes every
 `100svh`, since an engine without small-viewport units drops the declaration
 and would be left with no height at all.
 
-**A dev server cannot show any of this** and neither could the suite: the
+**A dev server cannot show any of this**, which is one reason the gate runs on a
+production build, and neither could the suite once: the
 shared Playwright config forces `contextOptions.reducedMotion: "reduce"` on
 every test, which collapses both runways through the components' own media
 query — so a no-JS test that inherits it passes on a page with no fix.
 
 **Since 2026-09-05 these are asserted in four rendering states, not one.**
 `tests/smoke/rendering.spec.ts` holds every invariant that must hold whatever
-the visitor's browser is doing — the heading is painted, the band is not a
-260vh runway, the stats are not the count's zeros, one figure per stat, one bio
+the visitor's browser is doing — the heading is painted, the stats are not the count's zeros, one figure per stat, one bio
 per card, both stages have a height, the heart covers the band — with NO
 `test.use` of its own. `playwright.config.ts` runs it in four projects:
 {desktop, phone} x {scripts + reduced motion, no scripts + full motion}. Each of

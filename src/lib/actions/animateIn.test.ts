@@ -83,11 +83,14 @@ describe("animateIn — viewport mode", () => {
 
     expect(el.style.opacity).toBe("0");
     expect(el.style.transform).toBe("translateY(50%)");
-    expect(transitionOf(el)).toEqual({
-      property: "opacity, transform",
-      duration: "2.4s, 2.4s",
-      timing: `${EASE}, ${EASE}`,
-    });
+    const { property, duration, timing } = transitionOf(el);
+    expect(property).toBe("opacity, transform");
+    expect(timing).toBe(`${EASE}, ${EASE}`);
+    // How long the default reveal takes is the designer's; that both halves
+    // take the same, non-zero time is what makes it one reveal.
+    const [fade, slide] = duration.split(", ").map(parseFloat);
+    expect(fade).toBeGreaterThan(0);
+    expect(slide).toBe(fade);
   });
 
   it("reveals on intersection and disconnects the observer", () => {
@@ -300,10 +303,11 @@ describe("animateIn — triggered mode", () => {
     document.body.appendChild(el);
 
     const ret = animateIn(el);
+    const before = transitionOf(el);
     ret.update({ duration: 500 });
 
-    // Still the default duration — viewport mode ignores updates.
-    expect(transitionOf(el).duration).toBe("2.4s, 2.4s");
+    expect(transitionOf(el)).toEqual(before);
+    expect(before.duration).not.toBe("0.5s, 0.5s");
   });
 });
 

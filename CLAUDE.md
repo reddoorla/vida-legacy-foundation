@@ -31,14 +31,19 @@ reddoor-starter ships the tiers that site adopted (roalson-interests#256); this
 repo took them in the fleet test audit's batch A. The suite is tiered by what a
 red _means_:
 
-| Tier                | Command                                     | Runs                                                                                                      | Holds                                                                                                                                       |
-| ------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Gate** (contract) | `pnpm test` (vitest + Playwright `@smoke`)  | every PR, inside the required `ci / ci`                                                                   | what a client would call a bug: links and their targets, the form, keyboard and focus, no-JS, accessible names, AA contrast, data, SEO, CSP |
-| **Scaffold**        | `pnpm test:scaffold` (`pnpm test:e2e`: all) | on demand, while building; empty today, and `--pass-with-no-tests` keeps it green until a comp spec lands | comp geometry, pixel and computed-style pins, the numbers a slice was built to                                                              |
+| Tier                     | Command                                     | Runs                                      | Holds                                                                                                                                       |
+| ------------------------ | ------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gate** (contract)      | `pnpm test` (vitest + Playwright `@smoke`)  | every PR, inside the required `ci / ci`   | what a client would call a bug: links and their targets, the form, keyboard and focus, no-JS, accessible names, AA contrast, data, SEO, CSP |
+| **Nightly** (live pages) | `pnpm test:nightly`                         | `nightly.yml`, once a day; blocks nothing | the gate's page checks run against the published pages, and Adobe's real font kit                                                           |
+| **Scaffold**             | `pnpm test:scaffold` (`pnpm test:e2e`: all) | on demand, while building                 | comp geometry, pixel and computed-style pins, the numbers a slice was built to; today the opening's height and the desktop slide-over       |
 
-There is no nightly tier here yet: no Playwright spec is real behaviour that
-races a clock. When one is, add `test:nightly` (a list of spec paths) and a
-`nightly.yml` adapted from reddoor-starter's, rather than widening a window.
+The gate never locates a slice on a published page: the client edits those in
+Prismic, and an edit must not turn the next unrelated PR red (#93). It reads
+`/dev/pages/home` and `/dev/pages/about`, the published slice lists filled from
+the committed `mocks.json`, on a production build (`reddoor.gateServer`), since
+the CSP and the font kit behave differently under `vite dev`. The same checks on
+the live pages are tagged `@nightly`. Which pages exist, and the chrome around
+them, are still read live on purpose (`tests/smoke/routes.ts`).
 
 - **A human's design change wins.** When a size, spacing, colour that still
   passes AA, duration, border, or an added button or link turns a test red,
@@ -276,7 +281,8 @@ If a session produced nothing worth an entry, that is itself worth one line.
   the fleet config's reduced-motion emulation hides it. `tests/smoke/rendering.spec.ts`
   runs every rendering invariant in four cells — add new ones there, with no
   `test.use`, and tag it `{ tag: "@smoke" }` if it is a contract (an untagged one
-  silently lands in scaffold, outside CI). → [rendering.md](docs/rendering.md)
+  silently lands in scaffold, outside CI). A check on a slice or on the order
+  of bands reads `/dev/pages/*`, never a published page. → [rendering.md](docs/rendering.md)
 - **A new form uses `.vlf-label` / `.vlf-field` / `.vlf-pill`, not
   `Field.svelte`.** Any link to `/contact` opens the modal; the route stays as
   the no-JS fallback. → [forms.md](docs/forms.md)

@@ -1,4 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  ForbiddenError,
+  NotFoundError,
+  ParsingError,
+  PreviewTokenExpiredError,
+  PrismicError,
+  RefExpiredError,
+  RefNotFoundError,
+  RepositoryNotFoundError,
+} from "@prismicio/client";
 
 // Added after the 2026-09-05 mutation audit (#59): six mutants, all
 // NoCoverage. The one that matters is dropping `linkResolver` from the
@@ -99,4 +109,38 @@ describe("GET /api/preview", () => {
     expect(passed.linkResolver({ type: "page", uid: "about", lang: "es-mx" })).toBe("/es/about");
     expect(passed.linkResolver({ type: "page", uid: "about", lang: "en-us" })).toBe("/about");
   });
+
+  // `token` and `documentId` are query-string input. On production a made-up
+  // token and a backslash in the id each answered 500 (#173).
+  const refuse = (err: unknown) => {
+    client.resolvePreviewURL.mockRejectedValue(err);
+    kit.redirectToPreviewURL.mockImplementation((args: PreviewArgs) =>
+      args.client.resolvePreviewURL({ defaultURL: "/" }),
+    );
+  };
+
+  for (const [what, Refusal] of [
+    ["an unknown document id", NotFoundError],
+    ["a malformed token, or a backslash in the id", ParsingError],
+    ["an expired token", PreviewTokenExpiredError],
+    ["an expired ref", RefExpiredError],
+    ["an unknown ref", RefNotFoundError],
+  ] as const) {
+    it(`answers 400 for ${what}`, async () => {
+      refuse(new Refusal("refused", "https://vida-legacy.cdn.prismic.io/api/v2", undefined));
+      await expect(call()).rejects.toMatchObject({ status: 400 });
+    });
+  }
+
+  for (const [what, Fault] of [
+    ["an outage", PrismicError],
+    ["a refused access token", ForbiddenError],
+    ["a wrong repository name", RepositoryNotFoundError],
+  ] as const) {
+    it(`stays loud on ${what}`, async () => {
+      const err = new Fault("fault", "https://vida-legacy.cdn.prismic.io/api/v2", undefined);
+      refuse(err);
+      await expect(call()).rejects.toBe(err);
+    });
+  }
 });

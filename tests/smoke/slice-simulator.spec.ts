@@ -16,9 +16,8 @@ for (const path of ["/slice-simulator", "/slice%2Dsimulator", "/slice%2dsimulato
 // and sends it slices through @prismicio/simulator's channel. Outside
 // development the simulator accepts that handshake only from Prismic's own
 // https origins (*.prismic.io, *.wroom.io and a few more), so the host page is
-// served at a prismic.io URL that Playwright answers itself. `vite dev`, which
-// this suite runs against, skips that origin check; a production build
-// enforces it.
+// served at a prismic.io URL that Playwright answers itself. `vite dev` skips
+// that origin check; the production build this suite runs on enforces it.
 // The handshake mirrors the library's ChannelEmitter: the frame posts `ready`,
 // the host answers with `connect` and a MessagePort, acknowledges `ready`, then
 // sends `setSliceZone` over the port.

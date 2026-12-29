@@ -9,14 +9,14 @@ const isPlaceholderRepo =
   (process.env.VITE_PRISMIC_ENVIRONMENT || prismicConfig.repositoryName) ===
   "your-prismic-repo-name";
 
-// VITE_REDDOOR_GATE_FIXTURES=1 builds the /dev fixtures into the bundle, for
-// the a11y gate's own build and nothing else (src/routes/dev/+layout.server.ts,
-// reddoor-maintenance#948). Set on Netlify it would deploy them, so refuse it
-// there, at module load.
+// VITE_REDDOOR_GATE_FIXTURES=1 builds the /dev fixtures into the bundle, for the
+// a11y gate's and the Playwright suite's own builds and nothing else
+// (src/routes/dev/+layout.server.ts, reddoor-maintenance#948). Set on Netlify it
+// would deploy them, so refuse it there, at module load.
 if (process.env.VITE_REDDOOR_GATE_FIXTURES && process.env.NETLIFY) {
   throw new Error(
     "VITE_REDDOOR_GATE_FIXTURES is set on Netlify: it builds the /dev fixtures into the " +
-      "deployed site. It belongs to the a11y gate's own build (reddoor-maint audit) only. " +
+      "deployed site. It belongs to the test gates' own builds only. " +
       "Unset it in the Netlify environment.",
   );
 }
@@ -152,8 +152,8 @@ const config = {
         // p.typekit.net serves the woff2 files (see font-src) AND a second
         // stylesheet, p.css, which the kit pulls in. Allowing only the font
         // host is not enough: the browser blocks p.css under style-src and
-        // the faces never register. The smoke suite's console-error check is
-        // what catches this — it is otherwise silent.
+        // the faces never register. The smoke suite's CSP test is what
+        // catches this — it is otherwise silent.
         "https://p.typekit.net",
       ],
       "img-src": [
