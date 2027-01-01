@@ -1902,3 +1902,11 @@ Mutations: twelve in the unit suite and nine in the browser suite, each red in t
 The whole browser suite, all three tiers, takes 56 seconds here including the build.
 
 Review round 1 found the fixture pages leaking: on the deploy preview `/dev/pages/home` was a 404 and `/dev/pages/home/__data.json` a 200 with every slice, because Kit runs a layout's load and its page's side by side and the guard is the layout's. The page's load awaits `parent()` first now. The older `/dev` pages have no server load, so they had nothing to leak. The about fixture also gained a board-style card row, which only the live page had covered.
+
+## 2027-01-01 — The fleet's current tools and gate (`chore/tools-0127-and-gate`, into `staging`)
+
+Tools and CI files only, because the site is parked. `@reddoorla/maintenance` goes from 0.97.0 to 0.127.0. The old and new builds serve the same HTML and headers on the home, about, donate and contact pages (Spanish home, about and contact too), `/health` and a missing page, ignoring build hashes. From 0.127.0 the package counts a stored form message in Google Analytics, but only through its own analytics loader. This site has its own (`src/lib/analytics.ts`), so nothing new is sent and the privacy page stays as it is. A move to the package's loader would need the privacy sentence with it.
+
+`main-gate.yml` is the current shared template, which no longer retries a failure that waiting cannot fix, such as a missing sign-in (reddoorla/reddoor-maintenance#1897). The other shared configs already matched (reddoorla/reddoor-maintenance#1007). TypeScript 7 and `@types/node` 26 stay behind by earlier fleet decisions.
+
+The review found one thing those page loads could not show. Since 0.97.0 the package answers a rate-limited form (429) with its own sentence, in English, so the Spanish form would have failed in English. The action now passes the panel's own error for that case too, in each language, which is what a visitor saw before. `contact-action.test.ts` posts to both forms with the ingest answering 429 and is red without the line.
