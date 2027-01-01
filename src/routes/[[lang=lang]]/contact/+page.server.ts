@@ -25,7 +25,7 @@ export const load: PageServerLoad = ({ params }) => {
 };
 
 // The action's own failure copy is built per REQUEST, in the request's locale.
-// `createIngestAction` freezes `unavailableMessage` / `errorMessage` at
+// `createIngestAction` freezes its failure messages at
 // construction and defaults them to English, so a single action meant the
 // Spanish form answered a failed submit in English while every other word on
 // the page was Spanish. The strings are the panel's own ($lib/contact-copy),
@@ -36,6 +36,7 @@ const ingestFor = (lang: Lang) => {
     formType: "contact",
     unavailableMessage: copy.unavailable,
     errorMessage: copy.error,
+    rateLimitedMessage: copy.error,
     getConfig: () => ({
       url: env.FORMS_INGEST_URL,
       token: env.FORMS_INGEST_TOKEN,
